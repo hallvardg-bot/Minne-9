@@ -1,0 +1,8 @@
+{
+  "name": "StoryTrail V9",
+  "short_name": "StoryTrail",
+  "display": "standalone",
+  "background_color": "#f6ede7",
+  "theme_color": "#d98786",
+  "start_url": "./index.html"
+}

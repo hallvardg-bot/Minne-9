@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StoryTrail V9</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#f7e8de">
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <style>
+    :root{
+      --bg: #f6ede7;
+      --panel:#fffaf6;
+      --panel-2:#fff3ec;
+      --ink:#4c3a34;
+      --muted:#8d736b;
+      --accent:#d98786;
+      --accent-2:#b97aa9;
+      --line:#ead7cf;
+      --shadow:0 14px 36px rgba(101,65,56,.12);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Segoe UI,Roboto,sans-serif;
+      color:var(--ink);background:linear-gradient(180deg,#f7eee8,#f4e7df 60%,#f7f0ea);
+      min-height:100vh;
+    }
+    .app{max-width:1200px;margin:0 auto;padding:16px 16px 28px;display:grid;gap:16px}
+    .hero{background:linear-gradient(135deg,#fff8f3,#fbe8e4 60%,#f7e4f1);border:1px solid var(--line);border-radius:28px;padding:22px 20px;box-shadow:var(--shadow)}
+    .hero h1{margin:0 0 6px;font-size:30px;letter-spacing:.2px}
+    .hero p{margin:0;color:var(--muted);line-height:1.45}
+    .toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .button{border:none;border-radius:18px;padding:14px 16px;background:#fff;cursor:pointer;color:var(--ink);font-weight:700;box-shadow:0 6px 20px rgba(110,79,67,.08);border:1px solid var(--line)}
+    .button.primary{background:linear-gradient(135deg,var(--accent),#e6a89b);color:white;border-color:transparent}
+    .button.soft{background:linear-gradient(135deg,#fff8f1,#fff0ea)}
+    .button.small{padding:10px 12px;border-radius:14px;font-size:14px}
+    .button:active{transform:translateY(1px)}
+    .grid{display:grid;grid-template-columns:1.3fr .9fr;gap:16px}
+    #map{height:58vh;min-height:420px;border-radius:26px;overflow:hidden}
+    .panel{padding:16px}
+    .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .section-title h2{margin:0;font-size:20px}
+    .muted{color:var(--muted)}
+    .categories{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:#fff7f3;cursor:pointer;font-weight:700}
+    .chip.active{background:linear-gradient(135deg,#f0d6e6,#f8e2db);border-color:#e2c3cd}
+    .form{display:grid;gap:10px}
+    .field{display:grid;gap:6px}
+    label{font-size:14px;font-weight:700}
+    input,textarea,select{width:100%;padding:12px 13px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit}
+    textarea{min-height:88px;resize:vertical}
+    .help{font-size:13px;color:var(--muted)}
+    .coords{font-size:13px;background:var(--panel-2);padding:10px 12px;border-radius:14px;border:1px dashed var(--line)}
+    .preview-wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .preview{background:var(--panel-2);border:1px dashed var(--line);min-height:120px;border-radius:18px;padding:10px;display:grid;place-items:center;color:var(--muted);overflow:hidden}
+    .preview img,.preview video{max-width:100%;max-height:220px;border-radius:14px;display:block}
+    .stop-list{display:grid;gap:10px;max-height:360px;overflow:auto;padding-right:4px}
+    .stop-item{padding:12px;border:1px solid var(--line);border-radius:18px;background:#fff;display:grid;gap:8px}
+    .stop-item.active{outline:2px solid #e6c1b9;background:#fffaf7}
+    .stop-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
+    .stop-name{font-weight:800}
+    .tiny{font-size:12px;color:var(--muted)}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .thumbs{display:flex;gap:8px;flex-wrap:wrap}
+    .thumbs img,.thumbs video{width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#fff}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .stat{padding:12px;border-radius:18px;background:linear-gradient(135deg,#fff8f2,#fff0eb);border:1px solid var(--line)}
+    .playbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{padding:8px 12px;border-radius:999px;background:#fff4ef;border:1px solid var(--line);font-size:13px}
+    .notice{padding:12px 14px;border-radius:16px;background:#fff7db;border:1px solid #ead79a;color:#6d5a1c;display:none}
+    .footer{font-size:12px;color:var(--muted);text-align:center;padding:6px}
+    a{color:var(--accent-2)}
+    @media (max-width: 920px){
+      .toolbar,.stats{grid-template-columns:1fr 1fr}
+      .grid{grid-template-columns:1fr}
+      #map{height:48vh;min-height:330px}
+    }
+    @media (max-width: 580px){
+      .toolbar,.stats,.preview-wrap{grid-template-columns:1fr}
+      .hero h1{font-size:26px}
+      .app{padding:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <h1>StoryTrail V9</h1>
+      <p>En varmere og mer brukbar prototype. Trykk i kartet for å lage et stopp. Nå kan du faktisk lagre både bilde og video lokalt i nettleseren.</p>
+    </section>
+
+    <section class="toolbar">
+      <button class="button primary" id="newAdventureBtn">✨ Nytt eventyr</button>
+      <button class="button soft" id="demoBtn">🎂 Last demo</button>
+      <button class="button soft" id="exportBtn">⬇️ Eksporter</button>
+      <label class="button soft" for="importInput" style="display:grid;place-items:center">⬆️ Importer</label>
+      <input id="importInput" type="file" accept="application/json" hidden>
+    </section>
+
+    <section class="card panel">
+      <div class="section-title">
+        <h2>Hva vil du lage?</h2>
+        <div class="muted" id="themeLabel">Ingen kategori valgt</div>
+      </div>
+      <div class="categories" id="categories"></div>
+    </section>
+
+    <section class="grid">
+      <div class="card panel">
+        <div class="section-title">
+          <h2 id="adventureTitleHeader">Mitt eventyr</h2>
+          <div class="playbar">
+            <span class="pill">🗺 Trykk i kartet for nytt stopp</span>
+            <button class="button small" id="playModeBtn">▶️ Spill-modus</button>
+            <button class="button small" id="clearBtn">🗑 Nullstill</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong id="countStops">0</strong><div class="tiny">Stopp</div></div>
+          <div class="stat"><strong id="countPhotos">0</strong><div class="tiny">Bilder</div></div>
+          <div class="stat"><strong id="countVideos">0</strong><div class="tiny">Videoer</div></div>
+        </div>
+        <div id="map" style="margin-top:14px"></div>
+      </div>
+
+      <div style="display:grid;gap:16px">
+        <section class="card panel">
+          <div class="section-title">
+            <h2>Stopp-editor</h2>
+            <span class="tiny" id="selectedStopLabel">Ingen stopp valgt</span>
+          </div>
+          <div class="notice" id="storageNotice"></div>
+          <div class="form">
+            <div class="field">
+              <label for="adventureTitle">Tittel på eventyr</label>
+              <input id="adventureTitle" placeholder="F.eks. Madeleines bursdagseventyr" />
+            </div>
+            <div class="coords" id="coordsBox">Velg et punkt i kartet for å begynne.</div>
+            <div class="field">
+              <label for="stopName">Navn på stopp</label>
+              <input id="stopName" placeholder="Lekeplassen" />
+            </div>
+            <div class="field">
+              <label for="storyText">Historie / tekst</label>
+              <textarea id="storyText" placeholder="Her lærte du å sykle..."></textarea>
+            </div>
+            <div class="field">
+              <label for="hintText">Hint</label>
+              <input id="hintText" placeholder="Gå dit vi pleide å kjøpe is" />
+            </div>
+            <div class="field">
+              <label for="taskText">Oppgave</label>
+              <input id="taskText" placeholder="Ta bilde av sklien" />
+            </div>
+            <div class="field">
+              <label for="radiusInput">Opplåsingsradius (meter)</label>
+              <input id="radiusInput" type="number" min="10" max="300" step="5" value="30" />
+            </div>
+            <div class="field">
+              <label for="imageInput">Bilde</label>
+              <input id="imageInput" type="file" accept="image/*" />
+              <div class="help">Bildet lagres lokalt i nettleseren for denne prototypen.</div>
+            </div>
+            <div class="field">
+              <label for="videoInput">Video</label>
+              <input id="videoInput" type="file" accept="video/*" />
+              <div class="help">Video lagres lokalt. Store filer kan bli tunge på mobil, så hold dem korte.</div>
+            </div>
+            <div class="preview-wrap">
+              <div class="preview" id="imagePreview">Ingen bilde valgt</div>
+              <div class="preview" id="videoPreview">Ingen video valgt</div>
+            </div>
+            <div class="row">
+              <button class="button primary" id="saveStopBtn">💾 Lagre stopp</button>
+              <button class="button" id="deleteStopBtn">Slett stopp</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card panel">
+          <div class="section-title">
+            <h2>Mine stopp</h2>
+            <span class="tiny">Trykk for å redigere</span>
+          </div>
+          <div class="stop-list" id="stopList"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card panel" id="playSection" style="display:none">
+      <div class="section-title">
+        <h2>Spill-modus</h2>
+        <button class="button small" id="closePlayBtn">Lukk</button>
+      </div>
+      <div class="form">
+        <div class="coords" id="playInfo">Ingen stopp ennå.</div>
+        <div class="row">
+          <button class="button small" id="simulateBtn">📍 Simuler ankomst</button>
+        </div>
+        <div class="preview-wrap">
+          <div class="preview" id="playImage">Bilde vises her</div>
+          <div class="preview" id="playVideo">Video vises her</div>
+        </div>
+        <div class="field">
+          <label>Historie</label>
+          <div class="coords" id="playStory">—</div>
+        </div>
+        <div class="field">
+          <label>Oppgave</label>
+          <div class="coords" id="playTask">—</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">Tips: bruk korte videoer på mobil. Denne prototypen lagrer alt lokalt i nettleseren.</div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const STORAGE_KEY = 'storytrail_v9_state';
+    const themes = {
+      romantic: { label: '❤️ Kjæresten', colors: ['#fff3f4','#f7dce8','#d98786'] },
+      birthday: { label: '🎂 Bursdag', colors: ['#fff7e8','#ffe2c9','#e2a764'] },
+      family: { label: '👨‍👧 Familie', colors: ['#f4fbf5','#dff1e2','#8eb89a'] },
+      friends: { label: '🍻 Gutta', colors: ['#f7f3ff','#ddd6f3','#8b84be'] },
+      travel: { label: '🌿 Reise', colors: ['#f4fbf7','#ddeee5','#7ba18e'] },
+    };
+
+    const state = loadState() || {
+      theme: null,
+      adventureTitle: 'Mitt eventyr',
+      stops: [],
+      selectedStopId: null,
+      playIndex: 0
+    };
+
+    const el = id => document.getElementById(id);
+    const categoriesEl = el('categories');
+    const stopListEl = el('stopList');
+    const noticeEl = el('storageNotice');
+
+    const map = L.map('map').setView([60.39299, 5.32415], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    let markers = {};
+    let currentImageData = null;
+    let currentVideoData = null;
+
+    renderCategories();
+    applyTheme();
+    renderAll();
+
+    map.on('click', (e) => {
+      const stop = {
+        id: crypto.randomUUID(),
+        name: '',
+        storyText: '',
+        hintText: '',
+        taskText: '',
+        radius: 30,
+        lat: e.latlng.lat,
+        lng: e.latlng.lng,
+        imageData: null,
+        videoData: null,
+      };
+      state.stops.push(stop);
+      state.selectedStopId = stop.id;
+      currentImageData = null;
+      currentVideoData = null;
+      saveState();
+      renderAll();
+    });
+
+    function renderCategories(){
+      categoriesEl.innerHTML = '';
+      Object.entries(themes).forEach(([key, meta]) => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (state.theme === key ? ' active' : '');
+        btn.textContent = meta.label;
+        btn.onclick = () => { state.theme = key; saveState(); applyTheme(); renderCategories(); };
+        categoriesEl.appendChild(btn);
+      });
+    }
+
+    function applyTheme(){
+      const t = themes[state.theme] || {label:'Ingen kategori valgt', colors:['#f6ede7','#fbe8e4','#d98786']};
+      document.documentElement.style.setProperty('--bg', t.colors[0]);
+      document.documentElement.style.setProperty('--panel-2', t.colors[1]);
+      document.documentElement.style.setProperty('--accent', t.colors[2]);
+      el('themeLabel').textContent = t.label;
+      document.querySelector('.hero').style.background = `linear-gradient(135deg,#fff8f3,${t.colors[1]} 60%,#f7e4f1)`;
+    }
+
+    function renderAll(){
+      el('adventureTitle').value = state.adventureTitle || '';
+      el('adventureTitleHeader').textContent = state.adventureTitle || 'Mitt eventyr';
+      renderMarkers();
+      renderEditor();
+      renderStopList();
+      renderStats();
+      renderPlayMode();
+    }
+
+    function renderMarkers(){
+      Object.values(markers).forEach(m => map.removeLayer(m));
+      markers = {};
+      state.stops.forEach((stop, idx) => {
+        const marker = L.marker([stop.lat, stop.lng]).addTo(map);
+        marker.bindPopup(`<strong>${escapeHtml(stop.name || 'Stopp ' + (idx+1))}</strong><br>${escapeHtml(stop.hintText || '')}`);
+        marker.on('click', () => { state.selectedStopId = stop.id; saveState(); renderAll(); });
+        markers[stop.id] = marker;
+      });
+      if (state.stops.length) {
+        const group = L.featureGroup(Object.values(markers));
+        map.fitBounds(group.getBounds().pad(0.2), {maxZoom: 15});
+      }
+    }
+
+    function renderEditor(){
+      const stop = getSelectedStop();
+      el('selectedStopLabel').textContent = stop ? (stop.name || 'Uten navn') : 'Ingen stopp valgt';
+      el('coordsBox').textContent = stop ? `Lat ${stop.lat.toFixed(5)} · Lng ${stop.lng.toFixed(5)}` : 'Velg et punkt i kartet for å begynne.';
+      ['stopName','storyText','hintText','taskText','radiusInput'].forEach(id => el(id).disabled = !stop);
+      el('imageInput').disabled = !stop;
+      el('videoInput').disabled = !stop;
+      el('saveStopBtn').disabled = !stop;
+      el('deleteStopBtn').disabled = !stop;
+      if(!stop){
+        el('stopName').value=''; el('storyText').value=''; el('hintText').value=''; el('taskText').value=''; el('radiusInput').value=30;
+        renderMediaPreview(null, null);
+        return;
+      }
+      el('stopName').value = stop.name || '';
+      el('storyText').value = stop.storyText || '';
+      el('hintText').value = stop.hintText || '';
+      el('taskText').value = stop.taskText || '';
+      el('radiusInput').value = stop.radius || 30;
+      currentImageData = stop.imageData || null;
+      currentVideoData = stop.videoData || null;
+      renderMediaPreview(currentImageData, currentVideoData);
+    }
+
+    function renderMediaPreview(imageData, videoData){
+      const imgBox = el('imagePreview');
+      const vidBox = el('videoPreview');
+      imgBox.innerHTML = imageData ? `<img src="${imageData}" alt="preview">` : 'Ingen bilde valgt';
+      vidBox.innerHTML = videoData ? `<video src="${videoData}" controls playsinline></video>` : 'Ingen video valgt';
+    }
+
+    function renderStopList(){
+      stopListEl.innerHTML = '';
+      if (!state.stops.length){
+        stopListEl.innerHTML = '<div class="stop-item"><div class="muted">Ingen stopp ennå. Trykk i kartet for å lage det første.</div></div>';
+        return;
+      }
+      state.stops.forEach((stop, idx) => {
+        const div = document.createElement('div');
+        div.className = 'stop-item' + (state.selectedStopId === stop.id ? ' active' : '');
+        div.innerHTML = `
+          <div class="stop-head">
+            <div>
+              <div class="stop-name">${idx+1}. ${escapeHtml(stop.name || 'Uten navn')}</div>
+              <div class="tiny">${escapeHtml(stop.hintText || 'Ingen hint')}</div>
+            </div>
+            <div class="tiny">${Math.round(stop.radius || 30)}m</div>
+          </div>
+          <div class="thumbs">
+            ${stop.imageData ? `<img src="${stop.imageData}" alt="img">` : ''}
+            ${stop.videoData ? `<video src="${stop.videoData}"></video>` : ''}
+          </div>
+          <div class="row">
+            <button class="button small">Rediger</button>
+            <button class="button small">↑</button>
+            <button class="button small">↓</button>
+          </div>`;
+        const [editBtn, upBtn, downBtn] = div.querySelectorAll('button');
+        editBtn.onclick = () => { state.selectedStopId = stop.id; saveState(); renderAll(); };
+        upBtn.onclick = () => moveStop(idx, -1);
+        downBtn.onclick = () => moveStop(idx, 1);
+        stopListEl.appendChild(div);
+      });
+    }
+
+    function renderStats(){
+      el('countStops').textContent = state.stops.length;
+      el('countPhotos').textContent = state.stops.filter(s => !!s.imageData).length;
+      el('countVideos').textContent = state.stops.filter(s => !!s.videoData).length;
+    }
+
+    function renderPlayMode(){
+      const stop = state.stops[state.playIndex];
+      if (!stop){
+        el('playInfo').textContent = 'Ingen stopp ennå.';
+        el('playStory').textContent = '—';
+        el('playTask').textContent = '—';
+        el('playImage').innerHTML = 'Bilde vises her';
+        el('playVideo').innerHTML = 'Video vises her';
+        return;
+      }
+      el('playInfo').textContent = `Neste stopp: ${stop.name || 'Uten navn'} · Hint: ${stop.hintText || 'Ingen hint'}`;
+      el('playStory').textContent = stop.storyText || '—';
+      el('playTask').textContent = stop.taskText || '—';
+      el('playImage').innerHTML = stop.imageData ? `<img src="${stop.imageData}" alt="play image">` : 'Ingen bilde';
+      el('playVideo').innerHTML = stop.videoData ? `<video src="${stop.videoData}" controls playsinline></video>` : 'Ingen video';
+    }
+
+    function getSelectedStop(){
+      return state.stops.find(s => s.id === state.selectedStopId) || null;
+    }
+
+    function saveCurrentStop(){
+      const stop = getSelectedStop();
+      if (!stop) return;
+      stop.name = el('stopName').value.trim();
+      stop.storyText = el('storyText').value.trim();
+      stop.hintText = el('hintText').value.trim();
+      stop.taskText = el('taskText').value.trim();
+      stop.radius = Number(el('radiusInput').value) || 30;
+      stop.imageData = currentImageData;
+      stop.videoData = currentVideoData;
+      state.adventureTitle = el('adventureTitle').value.trim() || 'Mitt eventyr';
+      try {
+        saveState();
+        showNotice('Stopp lagret.', false);
+      } catch (err){
+        console.error(err);
+        showNotice('Kunne ikke lagre. Filene er sannsynligvis for store for lokal lagring. Prøv kortere video.', true);
+      }
+      renderAll();
+    }
+
+    function deleteCurrentStop(){
+      const idx = state.stops.findIndex(s => s.id === state.selectedStopId);
+      if (idx === -1) return;
+      state.stops.splice(idx, 1);
+      state.selectedStopId = state.stops[idx]?.id || state.stops[idx-1]?.id || null;
+      saveState();
+      renderAll();
+    }
+
+    function moveStop(idx, delta){
+      const newIdx = idx + delta;
+      if (newIdx < 0 || newIdx >= state.stops.length) return;
+      const [item] = state.stops.splice(idx, 1);
+      state.stops.splice(newIdx, 0, item);
+      saveState();
+      renderAll();
+    }
+
+    function showNotice(msg, isWarn){
+      noticeEl.style.display = 'block';
+      noticeEl.textContent = msg;
+      noticeEl.style.background = isWarn ? '#fff2ee' : '#eef9f0';
+      noticeEl.style.borderColor = isWarn ? '#efc4b5' : '#b8dfc1';
+      noticeEl.style.color = isWarn ? '#8b4b3a' : '#2e6a39';
+      clearTimeout(showNotice._t);
+      showNotice._t = setTimeout(() => noticeEl.style.display = 'none', 4000);
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function loadState(){
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
+    }
+
+    function exportState(){
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (state.adventureTitle || 'storytrail').replace(/\s+/g,'_') + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importState(file){
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          Object.assign(state, imported);
+          if (!Array.isArray(state.stops)) state.stops = [];
+          saveState();
+          renderCategories();
+          applyTheme();
+          renderAll();
+          showNotice('Eventyr importert.', false);
+        } catch {
+          showNotice('Kunne ikke importere filen.', true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadDemo(){
+      state.theme = 'birthday';
+      state.adventureTitle = 'Madeleines bursdagseventyr';
+      state.stops = [
+        {id: crypto.randomUUID(), name:'Lekeplassen', storyText:'Her lærte du å klatre, og jeg var så stolt av deg.', hintText:'Gå til lekeplassen vi kjenner best.', taskText:'Ta bilde av sklien.', radius:30, lat:60.39299, lng:5.32415, imageData:null, videoData:null},
+        {id: crypto.randomUUID(), name:'Iskiosken', storyText:'Her kjøpte vi is etter tur.', hintText:'Gå dit vi pleide å kjøpe is.', taskText:'Finn noe rødt og ta bilde.', radius:30, lat:60.39600, lng:5.32880, imageData:null, videoData:null}
+      ];
+      state.selectedStopId = state.stops[0].id;
+      state.playIndex = 0;
+      saveState(); renderCategories(); applyTheme(); renderAll();
+    }
+
+    function escapeHtml(str=''){
+      return str.replace(/[&<>"]+/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s] || s));
+    }
+
+    async function fileToDataURL(file){
+      return new Promise((resolve,reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    el('saveStopBtn').onclick = saveCurrentStop;
+    el('deleteStopBtn').onclick = deleteCurrentStop;
+    el('exportBtn').onclick = exportState;
+    el('demoBtn').onclick = loadDemo;
+    el('clearBtn').onclick = () => { if(confirm('Nullstille hele prototypen?')){ localStorage.removeItem(STORAGE_KEY); location.reload(); } };
+    el('newAdventureBtn').onclick = () => { state.adventureTitle='Mitt eventyr'; state.stops=[]; state.selectedStopId=null; state.playIndex=0; saveState(); renderAll(); };
+    el('playModeBtn').onclick = () => { el('playSection').style.display = 'block'; state.playIndex = 0; renderPlayMode(); window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); };
+    el('closePlayBtn').onclick = () => { el('playSection').style.display = 'none'; };
+    el('simulateBtn').onclick = () => {
+      if (state.playIndex < state.stops.length - 1) state.playIndex += 1;
+      else state.playIndex = 0;
+      renderPlayMode();
+    };
+    el('adventureTitle').oninput = () => { state.adventureTitle = el('adventureTitle').value; saveState(); el('adventureTitleHeader').textContent = state.adventureTitle || 'Mitt eventyr'; };
+    el('importInput').onchange = e => { if (e.target.files[0]) importState(e.target.files[0]); };
+
+    el('imageInput').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      currentImageData = await fileToDataURL(f);
+      renderMediaPreview(currentImageData, currentVideoData);
+    };
+    el('videoInput').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      currentVideoData = await fileToDataURL(f);
+      renderMediaPreview(currentImageData, currentVideoData);
+    };
+  </script>
+</body>
+</html>
